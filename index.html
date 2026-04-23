@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<!-- saved from url=(0047)file:///C:/Users/Jin%20Ran/Downloads/index.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy MBTI — 发现你的隐私人格</title>
+<link href="./index_files/css2" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface2: #1f1f23;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0ede8;
+  --muted: #7a7872;
+  --accent: #c8b89a;
+  --accent2: #8b7355;
+  --selected: #2a2620;
+  --selected-border: #c8b89a;
+  --dim-v: #e8c4a0;
+  --dim-c: #a8d4b8;
+  --dim-u: #f0d090;
+  --dim-l: #a8c4e8;
+  --progress-h: 3px;
+  --r: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1000;
+  opacity: 0.4;
+}
+
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ─── INTRO ─── */
+#screen-intro {
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  position: relative;
+}
+
+.intro-glow {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(200,184,154,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.intro-inner { max-width: 560px; }
+
+.intro-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s forwards;
+}
+
+.intro-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(3rem, 8vw, 5.5rem);
+  line-height: 1.05;
+  margin-bottom: 0.5rem;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.4s forwards;
+}
+
+.intro-title em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.intro-subtitle {
+  font-size: 1.1rem;
+  color: var(--muted);
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.6s forwards;
+}
+
+.dims-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 3rem;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.8s forwards;
+}
+
+.dim-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 0.5px solid;
+  letter-spacing: 0.05em;
+}
+.dim-badge.v { color: var(--dim-v); border-color: rgba(232,196,160,0.3); background: rgba(232,196,160,0.06); }
+.dim-badge.c { color: var(--dim-c); border-color: rgba(168,212,184,0.3); background: rgba(168,212,184,0.06); }
+.dim-badge.u { color: var(--dim-u); border-color: rgba(240,208,144,0.3); background: rgba(240,208,144,0.06); }
+.dim-badge.l { color: var(--dim-l); border-color: rgba(168,196,232,0.3); background: rgba(168,196,232,0.06); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #1a1610;
+  border: none;
+  padding: 14px 40px;
+  border-radius: var(--r);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+  opacity: 0;
+  animation: fadeUp 0.6s 1.0s forwards;
+}
+.btn-primary:hover { background: #d9cbb0; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.intro-meta {
+  margin-top: 1.5rem;
+  font-size: 13px;
+  color: var(--muted);
+  opacity: 0;
+  animation: fadeUp 0.6s 1.1s forwards;
+}
+
+/* ─── QUIZ ─── */
+#screen-quiz {
+  padding: 0;
+}
+
+.quiz-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 0.5px solid var(--border);
+  padding: 16px 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.quiz-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.progress-wrap {
+  flex: 1;
+  position: relative;
+}
+
+.progress-track {
+  height: var(--progress-h);
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.progress-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.quiz-body {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 2rem 5rem;
+}
+
+.question-card {
+  width: 100%;
+  max-width: 680px;
+  animation: fadeUp 0.35s ease forwards;
+}
+
+.q-phase {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.q-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+
+.q-text {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(1.3rem, 3vw, 1.75rem);
+  line-height: 1.35;
+  margin-bottom: 0.6rem;
+  color: var(--text);
+}
+
+.q-context {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 2rem;
+  font-style: italic;
+}
+
+.options-list { display: flex; flex-direction: column; gap: 10px; }
+
+.option-btn {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r);
+  padding: 14px 18px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.4;
+}
+.option-btn:hover { background: var(--surface2); border-color: var(--border2); transform: translateX(3px); }
+.option-btn.selected {
+  background: var(--selected);
+  border-color: var(--selected-border);
+  color: var(--accent);
+}
+
+.option-key {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 18px;
+  flex-shrink: 0;
+}
+.option-btn.selected .option-key { color: var(--accent2); }
+
+/* multi-select checkbox */
+.option-btn.multi { position: relative; }
+.option-check {
+  width: 16px; height: 16px;
+  border: 0.5px solid var(--border2);
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  transition: all 0.15s;
+}
+.option-btn.selected .option-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1610;
+}
+
+.quiz-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, var(--bg) 40%);
+  padding: 2rem 2rem 1.5rem;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  z-index: 10;
+}
+
+.btn-nav {
+  padding: 12px 28px;
+  border-radius: var(--r);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 0.5px solid var(--border2);
+}
+.btn-back { background: transparent; color: var(--muted); }
+.btn-back:hover { color: var(--text); border-color: var(--border2); }
+.btn-next { background: var(--accent); color: #1a1610; border-color: var(--accent); font-weight: 500; }
+.btn-next:hover { background: #d9cbb0; }
+.btn-next:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* knowledge correct indicator */
+.knowledge-feedback {
+  display: none;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.knowledge-feedback.correct { background: rgba(168,212,184,0.1); border: 0.5px solid rgba(168,212,184,0.3); color: #a8d4b8; }
+.knowledge-feedback.wrong { background: rgba(240,144,144,0.08); border: 0.5px solid rgba(240,144,144,0.25); color: #f09090; }
+
+/* ─── LOADING ─── */
+#screen-loading {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2rem;
+}
+
+.loading-orb {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  border: 1px solid var(--accent2);
+  border-top-color: var(--accent);
+  animation: spin 1s linear infinite;
+}
+
+.loading-text {
+  font-family: 'Instrument Serif', serif;
+  font-size: 1.5rem;
+  color: var(--muted);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* ─── RESULT ─── */
+#screen-result {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3rem 2rem 4rem;
+}
+
+.result-inner { max-width: 700px; width: 100%; margin: 0 auto; }
+
+.result-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.1s forwards;
+}
+
+.result-animal {
+  font-size: 5rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.2s forwards;
+}
+
+.result-code {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.2rem;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-align: center;
+  margin-bottom: 0.5rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.3s forwards;
+}
+
+.result-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  text-align: center;
+  line-height: 1.1;
+  margin-bottom: 0.3rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.4s forwards;
+}
+
+.result-name-zh {
+  font-size: 1.1rem;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.5s forwards;
+}
+
+.result-desc {
+  font-size: 1rem;
+  color: rgba(240,237,232,0.75);
+  line-height: 1.75;
+  text-align: center;
+  max-width: 520px;
+  margin: 0 auto 3rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.6s forwards;
+}
+
+.dim-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.7s forwards;
+}
+
+.dim-bar-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 1rem 1.25rem;
+}
+
+.dim-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.dim-bar-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.dim-bar-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.dim-bar-track {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.dim-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 0%;
+}
+
+.dim-bar-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.result-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.8s forwards;
+}
+
+.result-tag {
+  font-size: 12px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  border: 0.5px solid;
+}
+
+.btn-retry {
+  display: block;
+  margin: 0 auto;
+  background: transparent;
+  border: 0.5px solid var(--border2);
+  color: var(--muted);
+  padding: 12px 32px;
+  border-radius: var(--r);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  opacity: 0;
+  animation: fadeUp 0.5s 0.9s forwards;
+}
+.btn-retry:hover { color: var(--text); border-color: var(--border2); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  .dim-bars { grid-template-columns: 1fr; }
+  .quiz-header { padding: 12px 1rem; }
+  .quiz-body { padding: 2rem 1rem 5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ INTRO ══ -->
+<div id="screen-intro" class="screen active">
+  <div class="intro-glow"></div>
+  <div class="intro-inner">
+    <div class="intro-label">Privacy MBTI · 隐私人格测试</div>
+    <h1 class="intro-title">你如何<em>保护</em><br>自己的隐私？</h1>
+    <p class="intro-subtitle">47 道题目 · 四个维度 · 16 种人格类型</p>
+    <div class="dims-row">
+      <span class="dim-badge v">V · 隐私态度</span>
+      <span class="dim-badge c">C · 控制取向</span>
+      <span class="dim-badge u">U · 权衡取向</span>
+      <span class="dim-badge l">L · 理解力</span>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">开始测试</button>
+    <p class="intro-meta">约 8–10 分钟完成 · 无对错之分 · 结果仅供参考</p>
+  </div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-header">
+    <div class="quiz-logo">PRIVACY MBTI</div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="progress-label" id="progress-label">1 / 36</div>
+  </div>
+  <div class="quiz-body">
+    <div class="question-card" id="question-card"></div>
+  </div>
+  <div class="quiz-nav">
+    <button class="btn-nav btn-back" onclick="prevQuestion()">← 上一题</button>
+    <button class="btn-nav btn-next" id="btn-next" onclick="nextQuestion()" disabled="">继续 →</button>
+  </div>
+</div>
+
+<!-- ══ LOADING ══ -->
+<div id="screen-loading" class="screen">
+  <div class="loading-orb"></div>
+  <div class="loading-text">正在分析你的隐私人格…</div>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div id="screen-result" class="screen">
+  <div class="result-inner" id="result-inner"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA — Questions
+// ═══════════════════════════════════════════
+const QUESTIONS = [
+  // ── Phase 0: Big Five (7 questions) ──
+  {
+    id: 1, phase: "大五人格", trait: "openness", section: "five_person_traits",
+    dir: 1, type: "likert5",
+    text: "看到一款新奇的 App，我通常会下载并开始使用。",
+    context: "请选择最符合你实际行为习惯的描述"
+  },
+  {
+    id: 2, phase: "大五人格", trait: "openness", section: "five_person_traits",
+    dir: -1, type: "likert5",
+    text: "我会积极尝试 App 或系统推出的新功能。",
+    context: null
+  },
+  {
+    id: 3, phase: "大五人格", trait: "conscientiousness", section: "five_person_traits",
+    dir: 1, type: "likert5",
+    text: "我会定期检查各平台的账户安全设置（如登录记录、授权应用、隐私选项）。",
+    context: null
+  },
+  {
+    id: 4, phase: "大五人格", trait: "conscientiousness", section: "five_person_traits",
+    dir: -1, type: "likert5",
+    text: "我的各个账户通常使用相同或相似的密码，因为分别管理太麻烦了。",
+    context: null
+  },
+  {
+    id: 5, phase: "大五人格", trait: "extraversion", section: "five_person_traits",
+    dir: 1, type: "likert5",
+    text: "我会在社交媒体上频繁分享自己的日常动态、所在位置或个人经历。",
+    context: null
+  },
+  {
+    id: 6, phase: "大五人格", trait: "agreeableness", section: "five_person_traits",
+    dir: 1, type: "likert5",
+    text: "当 App 弹出权限请求时，我通常会直接点击允许，以便快速继续使用。",
+    context: null
+  },
+  {
+    id: 7, phase: "大五人格", trait: "neuroticism", section: "five_person_traits",
+    dir: 1, type: "likert5",
+    text: "收到安全警报或隐私提示时，我有时会因感到不知所措而选择忽略，而不是立刻处理。",
+    context: null
+  },
+  // ── Phase 1: V Axis (8 questions) ──
+  {
+    id: 8, phase: "隐私态度", trait: "privacy_concern", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "管理网络隐私时，我感觉自己采取的任何行动都无法真正产生影响。",
+    context: null
+  },
+  {
+    id: 9, phase: "隐私态度", trait: "privacy_concern", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "隐私顾虑会影响我下载或继续使用某个 App 的决定。",
+    context: null
+  },
+  {
+    id: 10, phase: "隐私态度", trait: "data_collecting_entity_trust", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "管理网络隐私时，我对能够访问和收集我个人信息的人会做出正确的事情有信心。",
+    context: null
+  },
+  {
+    id: 11, phase: "隐私态度", trait: "data_collecting_entity_trust", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "我认为软件公司的管理者不会在未经同意的情况下将我的个人数据出售给第三方。",
+    context: null
+  },
+  {
+    id: 12, phase: "隐私态度", trait: "data_concerns", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "我担忧网站可能收集了关于我的过多个人信息。",
+    context: null
+  },
+  {
+    id: 13, phase: "隐私态度", trait: "attitudes_toward_being_monitored", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "如果我知晓某款 App 或网站会持续追踪我的使用行为（如点击记录、停留时长、位置轨迹），我会感到十分担忧。",
+    context: null
+  },
+  {
+    id: 14, phase: "隐私态度", trait: "online_trust", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "总体而言，我信任网络上的大多数网站不会滥用我提交的个人信息。",
+    context: null
+  },
+  {
+    id: 15, phase: "隐私态度", trait: "home_network_trust", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "我担心家里的智能设备（如智能音箱、路由器）可能在未经我明确许可的情况下收集我的数据。",
+    context: null
+  },
+  // ── Phase 2: C Axis (9 questions) ──
+  {
+    id: 16, phase: "控制取向", trait: "privacy_protection_actions", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "我认为自己应该有权决定哪些个人信息会被收集。",
+    context: null
+  },
+  {
+    id: 17, phase: "控制取向", trait: "privacy_protection_actions", section: "attitudes_and_perceptions",
+    dir: 1, type: "likert5",
+    text: "我认为应该有更强的法律法规来约束企业收集和使用用户个人数据的方式。",
+    context: null
+  },
+  {
+    id: 18, phase: "控制取向", trait: "security_vs_convenience", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "我愿意接受公司将我的个人数据共享给可能改善社会的外部研究机构。",
+    context: null
+  },
+  {
+    id: 19, phase: "控制取向", trait: "tendency_to_adjust_website_settings", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "为了管理网络隐私，我会主动拒绝或关闭网站上的 Cookie 或其他追踪机制。",
+    context: null
+  },
+  {
+    id: 20, phase: "控制取向", trait: "system_protection", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "为了管理网络隐私，我会使用提供端对端加密的通讯工具与他人通信。",
+    context: "例如 Signal、WhatsApp"
+  },
+  {
+    id: 21, phase: "控制取向", trait: "system_protection", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "为了管理网络隐私，我会使用不追踪我行为的浏览器或搜索引擎。",
+    context: "例如 Firefox + uBlock、Brave、DuckDuckGo"
+  },
+  {
+    id: 22, phase: "控制取向", trait: "behavior_changes", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "我曾因担忧个人信息被使用的方式，而停止使用某个数字设备、网站或 App。",
+    context: null
+  },
+  {
+    id: 23, phase: "控制取向", trait: "initiative_on_reviewing_policies", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "使用产品前我会认真阅读隐私政策。",
+    context: null
+  },
+  {
+    id: 24, phase: "控制取向", trait: "proactive_or_reactive", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "当一个 App 申请访问我的位置、联系人或相册时，我会先弄清楚原因，再决定是否授权。",
+    context: null
+  },
+  // ── Phase 3: U Axis (7 questions) ──
+  {
+    id: 25, phase: "权衡取向", trait: "security_vs_convenience", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "我会在公共 WiFi 上使用网络银行或金融类 App。",
+    context: null
+  },
+  {
+    id: 26, phase: "权衡取向", trait: "security_vs_convenience", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "为了获得更个性化的服务体验，我愿意让智能设备收集更多关于我的个人信息。",
+    context: null
+  },
+  {
+    id: 27, phase: "权衡取向", trait: "social_vs_privacy", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "即使知道社交媒体平台会记录和分析我分享的内容，我仍然愿意主动发帖、分享动态或与他人互动。",
+    context: null
+  },
+  {
+    id: 28, phase: "权衡取向", trait: "threat_source", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "我的个人数据面临的最大隐私风险，更多来自数据收集方（如平台被黑客攻击或发生数据泄露），而非我自己的操作失误。",
+    context: null
+  },
+  {
+    id: 29, phase: "权衡取向", trait: "view_of_others_awareness", section: "attitudes_and_perceptions",
+    dir: -1, type: "likert5",
+    text: "与我身边的大多数人相比，我认为他们对数字隐私风险的了解程度比我更高。",
+    context: null
+  },
+  {
+    id: 30, phase: "权衡取向", trait: "password_layer", section: "behaviors_and_practices",
+    dir: 1, type: "scale3",
+    text: "在设置密码时，你通常倾向于……",
+    context: null,
+    options: [
+      { label: "选择更容易记住的密码，哪怕安全性低一些", value: "weak" },
+      { label: "两者都考虑，视情况而定", value: "multi-level" },
+      { label: "选择更安全的密码，哪怕更难记", value: "strong" }
+    ]
+  },
+  {
+    id: 31, phase: "权衡取向", trait: "daily_online_hours", section: "behaviors_and_practices",
+    dir: 0, type: "scale3",
+    text: "你平均每天使用手机、平板或电脑上网的时间大约是多少？",
+    context: "包括刷社交媒体、浏览网页、使用 App 等",
+    options: [
+      { label: "不足 1 小时", value: "<1" },
+      { label: "1–3 小时", value: "1-3" },
+      { label: "3–6 小时", value: "3-6" },
+      { label: "6–9 小时", value: "6-9" },
+      { label: "超过 9 小时", value: ">9" }
+    ]
+  },
+  {
+    id: 32, phase: "权衡取向", trait: "social_networking_use", section: "behaviors_and_practices",
+    dir: 0, type: "scale3",
+    text: "总体而言，你在社交媒体上的活跃程度如何？",
+    context: "微博、微信朋友圈、Facebook、Instagram 等",
+    options: [
+      { label: "几乎不使用（低频，很少发布或互动）", value: "low" },
+      { label: "偶尔使用（每周几次，适度互动）", value: "moderate" },
+      { label: "频繁使用（每天多次，主动发布与互动）", value: "high" }
+    ]
+  },
+  // ── Phase 4: L Axis (knowledge + multi) ──
+  {
+    id: 33, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "如果一个网站使用了 Cookie，这意味着该网站可以……",
+    context: null,
+    options: [
+      { label: "保护你的电脑免受病毒侵害", value: "A", correct: false },
+      { label: "向你发送弹出广告", value: "B", correct: false },
+      { label: "查看你电脑上保存的文件", value: "C", correct: false },
+      { label: "追踪你对该网站的访问和活动", value: "D", correct: true },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "Cookie 是网站存储在你浏览器中的小文件，主要用于追踪你的浏览行为和偏好。"
+  },
+  {
+    id: 34, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "什么是「深度伪造」（Deepfake）？",
+    context: null,
+    options: [
+      { label: "由 AI 生成的、看似真实的图像、视频或音频，但所描绘的事件实际上并未发生", value: "A", correct: true },
+      { label: "一种让人误以为在与真人对话的文字聊天机器人", value: "B", correct: false },
+      { label: "一种在线记录和保护信息的系统", value: "C", correct: false },
+      { label: "一种让用户看起来在从不同地点使用网络的程序", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "Deepfake 使用生成对抗网络（GAN）合成高度逼真的虚假媒体，是当前重要的隐私与信息安全威胁。"
+  },
+  {
+    id: 35, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "大型语言模型（如 ChatGPT）是如何生成回答的？",
+    context: null,
+    options: [
+      { label: "随机生成句子，重新排列用户问题中的关键词", value: "A", correct: false },
+      { label: "搜索互联网并总结相关结果", value: "B", correct: false },
+      { label: "根据从大量网络文本中学习到的词语模式和关系生成回答", value: "C", correct: true },
+      { label: "使用预设回答并将用户问题中的关键词填入", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "LLM 通过对海量文本进行统计学习，在推理时根据上下文生成概率最高的下一个词。"
+  },
+  {
+    id: 36, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "当一个网站拥有「隐私政策」时，这意味着该网站……",
+    context: null,
+    options: [
+      { label: "已与用户签订了一份关于其如何使用数据的合同", value: "A", correct: true },
+      { label: "不会将用户的个人信息分享给第三方", value: "B", correct: false },
+      { label: "遵守了联邦欺骗性广告的相关指导方针", value: "C", correct: false },
+      { label: "不会保留任何可识别用户身份的信息", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "隐私政策只是一份法律声明，说明平台会如何处理数据，不等于保护数据的承诺。"
+  },
+  {
+    id: 37, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "在工作电脑上使用「隐身模式」浏览网页，以下哪个群体将无法看到你的网络活动？",
+    context: null,
+    options: [
+      { label: "管理公司内部网络的 IT 部门", value: "A", correct: false },
+      { label: "公司的网络服务提供商", value: "B", correct: false },
+      { label: "使用同一台电脑的同事", value: "C", correct: true },
+      { label: "你访问的网站", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "隐身模式仅阻止在本地设备上留下浏览记录。IT 部门、ISP 和访问的网站仍然可以看到你的活动。"
+  },
+  {
+    id: 38, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "什么是「端对端加密」（End-to-End Encryption）？",
+    context: null,
+    options: [
+      { label: "只有发送者和接收者可以读取消息内容", value: "A", correct: true },
+      { label: "网络上的任何人都可以读取消息内容", value: "B", correct: false },
+      { label: "消息以未受保护的方式存储", value: "C", correct: false },
+      { label: "服务提供商始终可以读取消息内容", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "E2E 加密意味着消息在发送者设备加密，只在接收者设备解密，服务商也无法读取。"
+  },
+  {
+    id: 39, phase: "隐私理解力", trait: "knowledge_of_security_privacy_concepts", section: "knowledge_and_learning",
+    dir: 0, type: "knowledge",
+    text: "什么是「浏览器指纹识别」（Browser Fingerprinting）？",
+    context: null,
+    options: [
+      { label: "通过浏览器或设备的设置和特征来识别用户身份的方法", value: "A", correct: true },
+      { label: "一种删除浏览器中所有 Cookie 的方式", value: "B", correct: false },
+      { label: "一种加密所有网站流量的工具", value: "C", correct: false },
+      { label: "一种屏蔽弹出广告的功能", value: "D", correct: false },
+      { label: "不确定", value: "E", correct: false }
+    ],
+    explanation: "即使清除 Cookie 或使用隐身模式，网站仍可通过浏览器版本、字体、分辨率等参数组合成唯一「指纹」追踪你。"
+  },
+  {
+    id: 40, phase: "隐私理解力", trait: "sources_of_security_knowledge", section: "knowledge_and_learning",
+    dir: 0, type: "multi",
+    text: "你通常从哪些渠道获取网络安全或隐私保护方面的知识？",
+    context: "可多选",
+    options: [
+      { label: "朋友或家人", value: "Friends/family" },
+      { label: "官方文档或产品说明", value: "Official docs" },
+      { label: "科技资讯媒体", value: "Tech news" },
+      { label: "网络文章或博客", value: "Online articles" },
+      { label: "论坛或社区（如 Reddit、V2EX）", value: "Forums" },
+      { label: "安全专业博客（如 Krebs on Security）", value: "Security blogs" },
+      { label: "在线课程或教学视频", value: "Courses" },
+      { label: "安全认证学习（如 CISSP、CEH）", value: "Certifications" },
+      { label: "公司内部培训", value: "Company training" },
+      { label: "专业培训机构", value: "Professional training" },
+      { label: "书籍", value: "Books" },
+      { label: "学术论文或研究报告", value: "Academic" },
+      { label: "亲身经历或安全事件", value: "Research" },
+      { label: "其他", value: "Others" },
+      { label: "我从未主动学习过相关知识", value: "None" }
+    ],
+    noneValue: "None"
+  },
+  {
+    id: 41, phase: "隐私理解力", trait: "types_of_perceived_threats", section: "knowledge_and_learning",
+    dir: 0, type: "multi",
+    text: "你认为自己目前面临哪些主要的网络安全或隐私威胁？",
+    context: "可多选",
+    options: [
+      { label: "钓鱼攻击（如伪装成银行/平台的欺诈邮件或短信）", value: "Phishing" },
+      { label: "数据泄露（平台或第三方服务商的数据库被窃取）", value: "Data leak" },
+      { label: "未授权访问（账号被入侵、设备被远程控制）", value: "Unauthorized access" },
+      { label: "恶意软件（病毒、勒索软件、间谍软件等）", value: "Malware" },
+      { label: "其他（如社会工程学攻击、供应链攻击等）", value: "Others" },
+      { label: "我认为自己目前没有面临明显的隐私或安全威胁", value: "None" }
+    ],
+    noneValue: "None"
+  },
+  // ── Behavior extras ──
+  {
+    id: 42, phase: "行为实践", trait: "ability_to_help_others", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "当家人或朋友遇到隐私设置、账号安全或数据保护等问题时，我能够有效地为他们提供建议或帮助。",
+    context: null
+  },
+  {
+    id: 43, phase: "行为实践", trait: "tendency_to_censor_information", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "在填写在线表单、注册账号时，我会刻意回避提供真实的个人信息（如使用别名、虚假电话或无关邮箱）。",
+    context: null
+  },
+  {
+    id: 44, phase: "行为实践", trait: "initiative_on_reviewing_policies", section: "behaviors_and_practices",
+    dir: 1, type: "likert5",
+    text: "当我对某个 App 的数据用途感到不确定时，我会主动寻找答案（例如查询信息或阅读条款）。",
+    context: null
+  },
+  {
+    id: 45, phase: "行为实践", trait: "completeness_of_fallback_authentication", section: "behaviors_and_practices",
+    dir: 0, type: "scale3",
+    text: "对于重要账号（如邮箱、银行、工作系统），你是否设置了除密码以外的备用身份验证方式？",
+    context: "如短信验证码、备用邮箱、安全问题或验证器 App",
+    options: [
+      { label: "从未设置过备用验证方式（仅靠密码）", value: "low" },
+      { label: "为部分重要账号设置了备用验证方式", value: "moderate" },
+      { label: "所有重要账号均已完整配置备用验证方式", value: "high" }
+    ]
+  },
+  {
+    id: 46, phase: "行为实践", trait: "number_of_passwords", section: "behaviors_and_practices",
+    dir: 0, type: "scale3",
+    text: "目前，你大约使用多少个不同的密码来管理所有的在线账号？",
+    context: null,
+    options: [
+      { label: "1–3 个（大多数账号使用相同或相似密码）", value: "1-3" },
+      { label: "4–6 个（部分账号有独立密码）", value: "4-6" },
+      { label: "超过 6 个（每个账号基本使用唯一密码）", value: ">6" }
+    ]
+  },
+  {
+    id: 47, phase: "行为实践", trait: "recording_passwords", section: "behaviors_and_practices",
+    dir: 0, type: "scale3",
+    text: "你通常如何记录和管理自己的密码？",
+    context: null,
+    options: [
+      { label: "不记录，完全依靠记忆", value: "not recorded" },
+      { label: "用不安全的方式记录（如手写便条、手机备忘录明文）", value: "recorded insecurely" },
+      { label: "使用密码管理器或其他加密工具安全存储", value: "recorded securely" }
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════
+// DATA — Personas
+// ═══════════════════════════════════════════
+const PERSONAS = {
+  "DSUL": { animal:"🐠", name:"The Drifter", nameZh:"随波逐流者", desc:"对隐私毫无担忧，也不在意主动管理，把便利放第一，知识有限。平台说什么就是什么，从不纠结授权。", color: "#888780" },
+  "DSUH": { animal:"🐬", name:"The Trusting Expert", nameZh:"知情委托者", desc:"了解隐私知识，信任平台，乐于享受便利。懂得风险却主动选择信任，是理性的乐观主义者。", color: "#BA7517" },
+  "DSPL": { animal:"🐇", name:"The Reluctant Sharer", nameZh:"隐忧旁观者", desc:"直觉上抵触信息泄露，倾向保护隐私，但缺乏系统知识，依赖默认设置而非主动配置。", color: "#D85A30" },
+  "DSPH": { animal:"🦢", name:"The Informed Bystander", nameZh:"清醒旁观者", desc:"隐私知识丰富，却有意识地选择信任制度与平台。理解风险后仍委托，是知情后的主动放手。", color: "#854F0B" },
+  "DAUL": { animal:"🦝", name:"The Happy-Go-Lucky", nameZh:"乐观配置者", desc:"喜欢动手调设置，但动机更多是新鲜感而非隐私担忧，知识有限，行为零散无体系。", color: "#1D9E75" },
+  "DAUH": { animal:"🦊", name:"The Pragmatist", nameZh:"务实平衡者", desc:"知识全面，主动配置，同时追求效率与便利。懂得在哪里妥协、在哪里坚守，是理性的隐私实用主义者。", color: "#639922" },
+  "DAPL": { animal:"🦔", name:"The Eager Protector", nameZh:"热忱护卫者", desc:"本能想保护自己，愿意付出行动成本，但知识匮乏导致方向偏差，容易被误导或过度反应。", color: "#993C1D" },
+  "DAPH": { animal:"🐢", name:"The Digital Minimalist", nameZh:"数字简约者", desc:"系统性地管理数字足迹，知识扎实，行动有序，对平台保有适度信任，是隐私保护的「好学生」。", color: "#0F6E56" },
+  "VSUL": { animal:"🦌", name:"The Anxious Sleepwalker", nameZh:"焦虑梦游者", desc:"高度担忧隐私却缺乏知识和行动力，在顾虑与无奈之间摇摆，便利常常战胜担忧。", color: "#7F77DD" },
+  "VSUH": { animal:"🦉", name:"The Cynical Spectator", nameZh:"冷眼虚无者", desc:"深度了解隐私生态，对平台保持警惕，但便利诱惑下陷入知行不一——最典型的 Privacy Paradox 人格。", color: "#534AB7" },
+  "VSPL": { animal:"🦦", name:"The Frightened Novice", nameZh:"惶恐入门者", desc:"对外部高度不信任，厌恶被追踪，但应对方式是回避而非管理，知识匮乏使防护碎片化。", color: "#3C3489" },
+  "VSPH": { animal:"🦅", name:"The Sentinel", nameZh:"岗哨守望者", desc:"知识深厚，隐私优先，高度担忧却以被动方式实践——不使用、不授权、不参与，是有意识的数字极简主义。", color: "#26215C" },
+  "VAUL": { animal:"🐺", name:"The Overcautious Blunderer", nameZh:"莽撞守卫者", desc:"担忧强烈、行动力高，却受限于知识不足，投入大量精力在错误方向，形成高成本低效率的防护。", color: "#412402" },
+  "VAUH": { animal:"🐆", name:"The Burned Idealist", nameZh:"疲惫理想主义者", desc:"深刻理解隐私生态，以知识驱动主动行动，但策略性保留某些便利，对每次数据交换都有清晰的成本核算。", color: "#7F77DD" },
+  "VAPL": { animal:"🦁", name:"The Privacy Warrior", nameZh:"隐私斗士", desc:"强烈的担忧驱动高频行动，警惕一切外部系统，但知识盲区使防护有时过激或错位。", color: "#993556" },
+  "VAPH": { animal:"🐉", name:"The Architect", nameZh:"隐私架构师", desc:"隐私领域的顶级形态：高度担忧、全面知识、主动行动、隐私优先。对数字身份有完整掌控意识，是隐私保护的最高境界。", color: "#534AB7" }
+};
+
+// ═══════════════════════════════════════════
+// SCORING
+// ═══════════════════════════════════════════
+const LEVEL_MAP = { low:0.0, moderate:0.5, high:1.0 };
+const TIME_MAP = {"<1":0,"1-3":0.25,"3-6":0.5,"6-9":0.75,">9":1.0};
+const NUM_PW_MAP = {"1-3":0,"4-6":0.5,">6":1.0};
+const PW_LAYER_MAP = {weak:0,"multi-level":0.5,strong:1.0};
+const RECORD_PW_MAP = {"not recorded":1.0,"recorded insecurely":0.0,"recorded securely":0.5};
+const PROACTIVE_MAP = {proactive:1.0,neutral:0.5,reactive:0.0};
+const THREAT_SOURCE_MAP = {"primarily external":1.0,"both internal and external":0.5,"primarily internal":0.0};
+const SEC_CONV_MAP = {"prioritize convenience":0.0,"neutral":0.5,"prioritize security":1.0};
+const SOC_PRIV_MAP = {"prioritize social":0.0,"neutral":0.5,"prioritize privacy":1.0};
+const VIEW_MAP = {"lower than mine":0.0,"the same as mine":0.5,"higher than mine":1.0};
+const PRIV_ACT_MAP = {"no need":0.0,"some need":0.5,"strong need":1.0};
+const ATT_MON_MAP = {unconcerned:0.0,"somewhat concerned":0.5,"highly concerned":1.0};
+const BEH_CHG_MAP = {none:0.0,some:0.5,significant:1.0};
+
+const DIMENSION_TRAITS = {
+  V: [
+    ["five_person_traits","openness",-1],
+    ["five_person_traits","extraversion",-1],
+    ["five_person_traits","agreeableness",-1],
+    ["five_person_traits","neuroticism",+1],
+    ["five_person_traits","conscientiousness",+1],
+    ["attitudes_and_perceptions","privacy_concern",+2],
+    ["attitudes_and_perceptions","data_concerns",+2],
+    ["attitudes_and_perceptions","online_trust",-2],
+    ["attitudes_and_perceptions","data_collecting_entity_trust",-2],
+    ["attitudes_and_perceptions","home_network_trust",-2],
+    ["attitudes_and_perceptions","threat_source",+2],
+    ["attitudes_and_perceptions","view_of_others_awareness",-1],
+    ["attitudes_and_perceptions","privacy_protection_actions",+1],
+    ["attitudes_and_perceptions","attitudes_toward_being_monitored",+1],
+    ["attitudes_and_perceptions","security_vs_convenience",+1],
+    ["attitudes_and_perceptions","social_vs_privacy",+1],
+    ["knowledge_and_learning","knowledge_of_security_privacy_concepts",+1],
+    ["behaviors_and_practices","initiative_on_reviewing_policies",+1],
+    ["behaviors_and_practices","tendency_to_adjust_website_settings",+1],
+    ["behaviors_and_practices","tendency_to_censor_information",+1],
+    ["behaviors_and_practices","system_protection",+1],
+  ],
+  C: [
+    ["five_person_traits","openness",+1],
+    ["five_person_traits","conscientiousness",+2],
+    ["five_person_traits","agreeableness",-1],
+    ["attitudes_and_perceptions","privacy_protection_actions",+1],
+    ["attitudes_and_perceptions","attitudes_toward_being_monitored",+2],
+    ["behaviors_and_practices","ability_to_help_others",+1],
+    ["behaviors_and_practices","behavior_changes",+2],
+    ["behaviors_and_practices","initiative_on_reviewing_policies",+2],
+    ["behaviors_and_practices","proactive_or_reactive",+2],
+    ["behaviors_and_practices","tendency_to_adjust_website_settings",+2],
+    ["behaviors_and_practices","password_layer",+1],
+    ["behaviors_and_practices","completeness_of_fallback_authentication",+2],
+    ["behaviors_and_practices","system_protection",+2],
+  ],
+  U: [
+    ["five_person_traits","extraversion",-2],
+    ["five_person_traits","agreeableness",-1],
+    ["five_person_traits","neuroticism",+1],
+    ["five_person_traits","conscientiousness",+1],
+    ["attitudes_and_perceptions","privacy_concern",+1],
+    ["attitudes_and_perceptions","data_concerns",+1],
+    ["attitudes_and_perceptions","online_trust",-1],
+    ["attitudes_and_perceptions","data_collecting_entity_trust",-1],
+    ["attitudes_and_perceptions","privacy_protection_actions",+2],
+    ["attitudes_and_perceptions","attitudes_toward_being_monitored",+1],
+    ["attitudes_and_perceptions","security_vs_convenience",+2],
+    ["attitudes_and_perceptions","social_vs_privacy",+2],
+    ["behaviors_and_practices","daily_online_hours",-1],
+    ["behaviors_and_practices","social_networking_use",-2],
+    ["behaviors_and_practices","behavior_changes",+1],
+    ["behaviors_and_practices","tendency_to_censor_information",+2],
+    ["behaviors_and_practices","completeness_of_fallback_authentication",+1],
+    ["behaviors_and_practices","password_layer",+2],  // note: dir=-1 in xlsx but weight in py is +2, xlsx dir handled below
+    ["behaviors_and_practices","number_of_passwords",+1],
+    ["behaviors_and_practices","recording_passwords",+1],
+  ],
+  L: [
+    ["attitudes_and_perceptions","view_of_others_awareness",+1],
+    ["knowledge_and_learning","knowledge_of_security_privacy_concepts",+2],
+    ["knowledge_and_learning","sources_of_security_knowledge",+2],
+    ["knowledge_and_learning","types_of_perceived_threats",+2],
+    ["behaviors_and_practices","ability_to_help_others",+2],
+    ["behaviors_and_practices","initiative_on_reviewing_policies",+1],
+    ["behaviors_and_practices","proactive_or_reactive",+1],
+    ["behaviors_and_practices","tendency_to_adjust_website_settings",+1],
+  ]
+};
+
+function mapTraitValue(key, value) {
+  if (value === null || value === undefined) return NaN;
+  if (typeof value === 'number') {
+    if (key === "sources_of_security_knowledge") return value === 0 ? 0 : value <= 3 ? 0.5 : 1.0;
+    if (key === "types_of_perceived_threats") return value === 0 ? 0 : value <= 3 ? 0.5 : 1.0;
+    if (key === "system_protection") return value === 0 ? 0 : value <= 2 ? 0.5 : 1.0;
+    return NaN;
+  }
+  const v = String(value).toLowerCase();
+  if (key === "daily_online_hours") return TIME_MAP[v] ?? NaN;
+  if (key === "number_of_passwords") return NUM_PW_MAP[v] ?? NaN;
+  if (key === "password_layer") return PW_LAYER_MAP[v] ?? NaN;
+  if (key === "recording_passwords") return RECORD_PW_MAP[v] ?? NaN;
+  if (key === "proactive_or_reactive") return PROACTIVE_MAP[v] ?? NaN;
+  if (key === "threat_source") return THREAT_SOURCE_MAP[v] ?? NaN;
+  if (key === "security_vs_convenience") return SEC_CONV_MAP[v] ?? NaN;
+  if (key === "social_vs_privacy") return SOC_PRIV_MAP[v] ?? NaN;
+  if (key === "view_of_others_awareness") return VIEW_MAP[v] ?? NaN;
+  if (key === "privacy_protection_actions") return PRIV_ACT_MAP[v] ?? NaN;
+  if (key === "attitudes_toward_being_monitored") return ATT_MON_MAP[v] ?? NaN;
+  if (key === "behavior_changes") return BEH_CHG_MAP[v] ?? NaN;
+  if (key === "social_networking_use") return LEVEL_MAP[v] ?? NaN;
+  if (key === "ability_to_help_others") return LEVEL_MAP[v] ?? NaN;
+  if (key === "initiative_on_reviewing_policies") return LEVEL_MAP[v] ?? NaN;
+  if (key === "tendency_to_adjust_website_settings") return LEVEL_MAP[v] ?? NaN;
+  if (key === "tendency_to_censor_information") return LEVEL_MAP[v] ?? NaN;
+  if (key === "completeness_of_fallback_authentication") return LEVEL_MAP[v] ?? NaN;
+  if (key === "knowledge_of_security_privacy_concepts") return LEVEL_MAP[v] ?? NaN;
+  return LEVEL_MAP[v] ?? NaN;
+}
+
+function computeScores(traits) {
+  const scores = {};
+  for (const [dim, mappings] of Object.entries(DIMENSION_TRAITS)) {
+    let wsum = 0, wtotal = 0;
+    for (const [section, key, weight] of mappings) {
+      const raw = traits[section]?.[key];
+      let val = mapTraitValue(key, raw);
+      if (isNaN(val)) continue;
+      const w = Math.abs(weight);
+      if (weight < 0) val = 1 - val;
+      wsum += val * w;
+      wtotal += w;
+    }
+    scores[dim] = wtotal > 0 ? wsum / wtotal : 0.5;
+  }
+  return scores;
+}
+
+function scoresToCode(scores) {
+  const v = scores.V >= 0.5 ? "V" : "D";
+  const c = scores.C >= 0.5 ? "A" : "S";
+  const u = scores.U >= 0.5 ? "P" : "U";
+  const l = scores.L >= 0.5 ? "H" : "L";
+  return v + c + u + l;
+}
+
+// Likert → raw 0-1 (direction applied here)
+function likertToRaw(answer, dir) {
+  // answer: 0=非常不同意 ... 4=非常同意
+  const base = answer / 4;
+  return dir < 0 ? 1 - base : base;
+}
+
+// raw → low/moderate/high
+function rawToLevel(raw) {
+  if (raw < 1/3) return "low";
+  if (raw < 2/3) return "moderate";
+  return "high";
+}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentQ = 0;
+let answers = {}; // qId -> raw answer
+let traitAccum = {}; // section.trait -> [raw values]
+
+// ═══════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function startQuiz() {
+  currentQ = 0;
+  answers = {};
+  traitAccum = {};
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function updateProgress() {
+  const pct = (currentQ / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = (currentQ + 1) + ' / ' + QUESTIONS.length;
+}
+
+// ═══════════════════════════════════════════
+// RENDER QUESTION
+// ═══════════════════════════════════════════
+function renderQuestion() {
+  updateProgress();
+  const q = QUESTIONS[currentQ];
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = '';
+
+  let html = `
+    <div class="q-phase">${q.phase}</div>
+    <div class="q-num">Q${currentQ + 1}</div>
+    <div class="q-text">${q.text}</div>
+    ${q.context ? `<div class="q-context">${q.context}</div>` : ''}
+  `;
+
+  if (q.type === 'likert5') {
+    const opts = ['非常不同意','不同意','中立','同意','非常同意'];
+    html += `<div class="options-list">`;
+    opts.forEach((label, i) => {
+      const sel = answers[q.id] === i ? 'selected' : '';
+      html += `<button class="option-btn ${sel}" onclick="selectLikert(${i})">
+        <span class="option-key">${i + 1}</span>${label}
+      </button>`;
+    });
+    html += `</div>`;
+  } else if (q.type === 'scale3' || q.type === 'knowledge') {
+    html += `<div class="options-list">`;
+    const keys = ['A','B','C','D','E','F'];
+    q.options.forEach((opt, i) => {
+      const sel = answers[q.id] === i ? 'selected' : '';
+      html += `<button class="option-btn ${sel}" onclick="selectOption(${i})">
+        <span class="option-key">${keys[i]}</span>${opt.label}
+      </button>`;
+    });
+    html += `</div>`;
+    if (q.type === 'knowledge' && answers[q.id] !== undefined) {
+      const chosen = q.options[answers[q.id]];
+      const correct = chosen.correct;
+      html += `<div class="knowledge-feedback ${correct ? 'correct' : 'wrong'}" style="display:block">
+        ${correct ? '✓ 正确！' : '✗ 不太对。'} ${q.explanation}
+      </div>`;
+    }
+  } else if (q.type === 'multi') {
+    const selected = answers[q.id] || [];
+    html += `<div class="options-list">`;
+    q.options.forEach((opt, i) => {
+      const isSel = selected.includes(i);
+      html += `<button class="option-btn multi ${isSel ? 'selected' : ''}" onclick="toggleMulti(${i})">
+        <span class="option-check">${isSel ? '✓' : ''}</span>
+        <span>${opt.label}</span>
+      </button>`;
+    });
+    html += `</div>`;
+  }
+
+  card.innerHTML = html;
+  document.getElementById('btn-next').disabled = answers[q.id] === undefined || (q.type === 'multi' && (!answers[q.id] || answers[q.id].length === 0));
+}
+
+// ═══════════════════════════════════════════
+// INTERACTION
+// ═══════════════════════════════════════════
+function selectLikert(i) {
+  answers[QUESTIONS[currentQ].id] = i;
+  renderQuestion();
+  document.getElementById('btn-next').disabled = false;
+  setTimeout(() => nextQuestion(), 300);
+}
+
+function selectOption(i) {
+  answers[QUESTIONS[currentQ].id] = i;
+  renderQuestion();
+  document.getElementById('btn-next').disabled = false;
+  const q = QUESTIONS[currentQ];
+  if (q.type === 'scale3') setTimeout(() => nextQuestion(), 300);
+}
+
+function toggleMulti(i) {
+  const q = QUESTIONS[currentQ];
+  if (!answers[q.id]) answers[q.id] = [];
+  const arr = answers[q.id];
+  const noneIdx = q.options.findIndex(o => o.value === q.noneValue);
+  if (i === noneIdx) {
+    answers[q.id] = arr.includes(i) ? [] : [i];
+  } else {
+    const nonePos = arr.indexOf(noneIdx);
+    if (nonePos > -1) arr.splice(nonePos, 1);
+    const pos = arr.indexOf(i);
+    if (pos > -1) arr.splice(pos, 1); else arr.push(i);
+  }
+  renderQuestion();
+  document.getElementById('btn-next').disabled = !answers[q.id] || answers[q.id].length === 0;
+}
+
+function nextQuestion() {
+  if (currentQ < QUESTIONS.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    computeResult();
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+// ═══════════════════════════════════════════
+// COMPUTE RESULT
+// ═══════════════════════════════════════════
+function computeResult() {
+  showScreen('loading');
+  setTimeout(() => {
+    // Build traits object
+    const traits = {
+      five_person_traits: {},
+      attitudes_and_perceptions: {},
+      knowledge_and_learning: {},
+      behaviors_and_practices: {}
+    };
+
+    // Aggregate trait values per question
+    const traitRaws = {};
+    let knowledgeCorrect = 0;
+
+    QUESTIONS.forEach(q => {
+      const ans = answers[q.id];
+      if (ans === undefined) return;
+      const key = q.section + '.' + q.trait;
+
+      if (q.type === 'likert5') {
+        if (!traitRaws[key]) traitRaws[key] = { raws: [], q };
+        const raw = likertToRaw(ans, q.dir);
+        traitRaws[key].raws.push(raw);
+      } else if (q.type === 'scale3') {
+        const val = q.options[ans].value;
+        traits[q.section][q.trait] = val;
+      } else if (q.type === 'knowledge') {
+        if (q.options[ans].correct) knowledgeCorrect++;
+      } else if (q.type === 'multi') {
+        const selected = ans.map(i => q.options[i].value).filter(v => v !== q.noneValue);
+        const hasNone = ans.some(i => q.options[i].value === q.noneValue);
+        if (hasNone) traits[q.section][q.trait] = [];
+        else traits[q.section][q.trait] = selected;
+      }
+    });
+
+    // Resolve likert aggregations
+    for (const [key, data] of Object.entries(traitRaws)) {
+      const [section, trait] = key.split('.');
+      const avg = data.raws.reduce((a,b)=>a+b,0) / data.raws.length;
+      traits[section][trait] = rawToLevel(avg);
+    }
+
+    // Knowledge score
+    const kLevel = knowledgeCorrect <= 2 ? "low" : knowledgeCorrect <= 5 ? "moderate" : "high";
+    traits.knowledge_and_learning.knowledge_of_security_privacy_concepts = kLevel;
+
+    // system_protection: based on Q20+Q21 likert average → treat as count proxy
+    // We'll use the already-aggregated likert for system_protection
+    // But system_protection is multi in the original, here we approximate via 2 likert questions
+    // Convert low/moderate/high back to count proxy: low→0, moderate→1, high→2
+    const spVal = traits.behaviors_and_practices.system_protection;
+    if (spVal) {
+      const spCount = spVal === "low" ? 0 : spVal === "moderate" ? 1 : 2;
+      traits.behaviors_and_practices.system_protection_count = spCount;
+    }
+
+    const scores = computeScores(traits);
+    const code = scoresToCode(scores);
+    const persona = PERSONAS[code] || PERSONAS["DSUL"];
+
+    showResult(code, persona, scores);
+  }, 1800);
+}
+
+// ═══════════════════════════════════════════
+// SHOW RESULT
+// ═══════════════════════════════════════════
+function showResult(code, persona, scores) {
+  showScreen('result');
+
+  const dimInfo = [
+    { dim: "V", label: "隐私态度", score: scores.V, low: "D 无忧委托", high: "V 警惕自管", color: "#e8c4a0" },
+    { dim: "C", label: "控制取向", score: scores.C, low: "S 被动接受", high: "A 主动控制", color: "#a8d4b8" },
+    { dim: "U", label: "权衡取向", score: scores.U, low: "U 便利优先", high: "P 隐私优先", color: "#f0d090" },
+    { dim: "L", label: "理解力",   score: scores.L, low: "L 低理解", high: "H 高理解", color: "#a8c4e8" }
+  ];
+
+  const tagStyle = `color:${persona.color}; border-color:${persona.color}40; background:${persona.color}10`;
+
+  document.getElementById('result-inner').innerHTML = `
+    <div class="result-eyebrow">你的隐私人格类型</div>
+    <div class="result-animal">${persona.animal}</div>
+    <div class="result-code">${code}</div>
+    <div class="result-name">${persona.name}</div>
+    <div class="result-name-zh">${persona.nameZh}</div>
+    <div class="result-desc">${persona.desc}</div>
+    <div class="dim-bars">
+      ${dimInfo.map(d => `
+        <div class="dim-bar-card">
+          <div class="dim-bar-header">
+            <span class="dim-bar-label">${d.dim} · ${d.label}</span>
+            <span class="dim-bar-value" style="color:${d.color}">${Math.round(d.score * 100)}%</span>
+          </div>
+          <div class="dim-bar-track">
+            <div class="dim-bar-fill" id="bar-${d.dim}" style="background:${d.color}; width:0%"></div>
+          </div>
+          <div class="dim-bar-ends">
+            <span>${d.low}</span><span>${d.high}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="result-tags">
+      <span class="result-tag" style="${tagStyle}">${scores.V >= 0.5 ? 'V 担忧型' : 'D 无忧型'}</span>
+      <span class="result-tag" style="${tagStyle}">${scores.C >= 0.5 ? 'A 主动控制' : 'S 被动控制'}</span>
+      <span class="result-tag" style="${tagStyle}">${scores.U >= 0.5 ? 'P 隐私优先' : 'U 便利优先'}</span>
+      <span class="result-tag" style="${tagStyle}">${scores.L >= 0.5 ? 'H 高理解力' : 'L 低理解力'}</span>
+    </div>
+    <button class="btn-retry" onclick="startQuiz()">重新测试</button>
+  `;
+
+  // Animate bars after render
+  setTimeout(() => {
+    dimInfo.forEach(d => {
+      const el = document.getElementById('bar-' + d.dim);
+      if (el) el.style.width = (d.score * 100) + '%';
+    });
+  }, 100);
+}
+</script>
+
+
+</body></html>
